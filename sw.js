@@ -1,4 +1,4 @@
-var CACHE = 'ajandam-v3';
+var CACHE = 'ajandam-v4';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', function (e) {
           caches.open(CACHE).then(function (c) { c.put(shellUrl, copy); });
         }
         return res;
-      }).catch(function () { return caches.match(shellUrl); })
+      }).catch(function () { return isShell ? caches.match(shellUrl) : new Response('', { status: 504 }); })
     );
     return;
   }

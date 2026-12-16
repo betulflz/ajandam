@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ajandam</title>
+<meta name="claude:search" content="Ajandam is a simple pink planner and to-do app. You add tasks with a date and a start and end time, tick the checkbox beside a task when it is done, and plan by day, week or month. Works as a phone-first agenda, diary or daily planner, with no reminders or accounts.">
+<meta name="theme-color" content="#e8467c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ajandam">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Düzen: ortalanmış tek sütun, üstte yapışan başlık, sağ altta + düğmesi */
+:root{
+  --bg:#fff4f8; --surface:#ffffff; --ink:#3a1d2a; --muted:#98707f;
+  --pink:#e8467c; --pink-soft:#fde0ea; --line:#f5cddb; --on-pink:#ffffff;
+  --shadow:0 6px 20px rgba(232,70,124,.18);
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1e1118; --surface:#2b1822; --ink:#fbe7ef; --muted:#c49bac;
+    --pink:#f2679b; --pink-soft:#46212f; --line:#4b2a3a; --on-pink:#2a0f1b;
+    --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1e1118; --surface:#2b1822; --ink:#fbe7ef; --muted:#c49bac;
+  --pink:#f2679b; --pink-soft:#46212f; --line:#4b2a3a; --on-pink:#2a0f1b;
+  --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.app{max-width:640px;margin:0 auto}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.navrow{display:flex;align-items:center;gap:8px}
+.navrow .ttl{flex:1;text-align:center;min-width:0}
+.ttl h1{margin:0;font-size:1.35rem;line-height:1.2;text-wrap:balance}
+.ttl p{margin:0;font-size:.8rem;color:var(--muted)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.3rem;line-height:1;display:grid;place-items:center}
+.controls{display:flex;gap:10px;align-items:center;margin-top:10px}
+.seg{flex:1;display:flex;background:var(--pink-soft);border-radius:999px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 0;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--pink);color:var(--on-pink)}
+.today-btn{border:1px solid var(--pink);background:transparent;color:var(--pink);border-radius:999px;padding:8px 16px;font-weight:600}
+
+main{padding:16px}
+.progress{margin:0 0 14px;font-size:.9rem;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--pink-soft);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pink);border-radius:99px}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.task{display:flex;align-items:flex-start;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 2px}
+.chk{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;cursor:pointer}
+.chk input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.box{width:26px;height:26px;border-radius:9px;border:2px solid var(--pink);background:var(--surface);display:grid;place-items:center;transition:background .15s}
+.box::after{content:"";width:6px;height:12px;border:solid var(--on-pink);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
+.chk input:checked + .box{background:var(--pink)}
+.chk input:checked + .box::after{opacity:1}
+.chk input:focus-visible + .box{outline:3px solid var(--pink);outline-offset:2px}
+.body{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px 6px 8px 0;display:flex;flex-direction:column;gap:2px}
+.time{font-size:.8rem;font-weight:700;color:var(--pink);font-variant-numeric:tabular-nums}
+.title{font-size:1.02rem;overflow-wrap:anywhere}
+.note{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.empty{color:var(--muted);text-align:center;padding:28px 12px;border:2px dashed var(--line);border-radius:16px}
+
+.add-inline{border:1px dashed var(--pink);background:transparent;color:var(--pink);border-radius:14px;padding:10px;font-weight:600;width:100%;margin-top:10px}
+
+.day-sec{margin-bottom:18px}
+.day-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.day-head button.dh{flex:1;text-align:left;border:0;background:transparent;font-weight:700;font-size:1rem;padding:6px 0}
+.day-head .dh span{color:var(--muted);font-weight:500;margin-left:6px}
+.day-sec.is-today .dh{color:var(--pink)}
+.day-sec.is-today .dh::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink);margin-right:8px}
+.mini-add{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--pink);font-size:1.2rem;line-height:1}
+.none{color:var(--muted);font-size:.9rem;margin:0 0 4px}
+
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.wk div{font-size:.75rem;color:var(--muted);padding:4px 0;font-weight:600}
+.cell{aspect-ratio:1/1.05;border:1px solid transparent;background:var(--surface);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:6px 0 0;font-variant-numeric:tabular-nums}
+.cell.out{background:transparent;color:var(--muted)}
+.cell.today .n{background:var(--pink);color:var(--on-pink);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:700}
+.cell .n{width:26px;height:26px;display:grid;place-items:center;font-size:.9rem}
+.cell.sel{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink-soft)}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.dots i.d{background:transparent;border:1.5px solid var(--pink)}
+.month-list{margin-top:20px}
+.month-list h2{margin:0 0 10px;font-size:1.05rem}
+
+.fab{position:fixed;right:max(18px,calc(50% - 320px + 18px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--pink);color:var(--on-pink);font-size:2rem;line-height:1;box-shadow:var(--shadow);z-index:6}
+
+.overlay{position:fixed;inset:0;background:rgba(40,10,25,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:640px;max-height:92%;overflow:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 14px;font-size:1.2rem}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}
+.field label{font-size:.85rem;color:var(--muted);font-weight:600}
+.field input,.field textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-width:0}
+.field textarea{resize:vertical;min-height:70px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:#c81e4d;font-size:.9rem;margin:0 0 10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8fb1}}
+.actions{display:flex;gap:10px;margin-top:6px}
+.btn{flex:1;border-radius:14px;padding:13px;font-weight:700;border:1px solid var(--line);background:var(--surface)}
+.btn.primary{background:var(--pink);border-color:var(--pink);color:var(--on-pink)}
+.btn.danger{color:#c81e4d;flex:none;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="navrow">
+      <button class="icon-btn" id="prev" aria-label="Önceki">‹</button>
+      <div class="ttl"><h1 id="ttl"></h1><p id="sub"></p></div>
+      <button class="icon-btn" id="next" aria-label="Sonraki">›</button>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Görünüm">
+        <button type="button" data-v="day">Gün</button>
+        <button type="button" data-v="week">Hafta</button>
+        <button type="button" data-v="month">Ay</button>
+      </div>
+      <button class="today-btn" id="today" type="button">Bugün</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" type="button" aria-label="Yeni görev">+</button>
+
+<div class="overlay" id="ov" hidden>
+  <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle">Yeni görev</h2>
+    <div class="field"><label for="f-title">Görev</label><input id="f-title" type="text" autocomplete="off" placeholder="Ne yapacaksın?"></div>
+    <div class="field"><label for="f-date">Tarih</label><input id="f-date" type="date"></div>
+    <div class="row2">
+      <div class="field"><label for="f-start">Başlangıç saati</label><input id="f-start" type="time"></div>
+      <div class="field"><label for="f-end">Bitiş saati</label><input id="f-end" type="time"></div>
+    </div>
+    <div class="field"><label for="f-note">Not (isteğe bağlı)</label><textarea id="f-note"></textarea></div>
+    <p class="err" id="err" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn danger" id="del" hidden>Sil</button>
+      <button type="button" class="btn" id="cancel">Vazgeç</button>
+      <button type="submit" class="btn primary">Kaydet</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  var KEY='ajandam.v1';
+  var DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  var fmt=function(o){return new Intl.DateTimeFormat('tr-TR',o);};
+
+  function load(){
+    try{var r=localStorage.getItem(KEY);var a=r?JSON.parse(r):[];return Array.isArray(a)?a:[];}catch(e){return [];}
+  }
+  var tasks=load();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){}}
+
+  /* Tarih yardımcıları (yerel saate göre) */
+  function p2(n){return (n<10?'0':'')+n;}
+  function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+  function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+  function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+  function weekStart(d){return addDays(d,-((d.getDay()+6)%7));}
+  function sod(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+
+  var view='day';
+  var cur=sod(new Date());
+
+  function h(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+
+  function dayTasks(s){
+    return tasks.filter(function(t){return t.date===s;}).sort(function(a,b){
+      var x=a.start||'',y=b.start||'';
+      if(x!==y)return x<y?-1:1;
+      return a.title.localeCompare(b.title,'tr');
+    });
+  }
+  function timeLabel(t){
+    if(t.start&&t.end)return t.start+' – '+t.end;
+    if(t.start)return t.start;
+    return 'Tüm gün';
+  }
+
+  function taskEl(t){
+    var row=h('div','task');
+    var lab=h('label','chk');
+    var cb=document.createElement('input');
+    cb.type='checkbox';cb.checked=!!t.done;
+    cb.setAttribute('aria-label','Tamamlandı: '+t.title);
+    cb.addEventListener('change',function(){t.done=cb.checked;save();render();});
+    lab.appendChild(cb);lab.appendChild(h('span','box'));
+    var body=h('button','body');body.type='button';
+    body.appendChild(h('span','time',timeLabel(t)));
+    body.appendChild(h('span','title',t.title));
+    if(t.note)body.appendChild(h('span','note',t.note));
+    body.addEventListener('click',function(){openSheet(t,null);});
+    row.appendChild(lab);row.appendChild(body);
+    return row;
+  }
+
+  function listFor(s){
+    var items=dayTasks(s);
+    var wrap=h('div','list');
+    items.forEach(function(t){wrap.appendChild(taskEl(t));});
+    return {el:wrap,count:items.length,done:items.filter(function(t){return t.done;}).length};
+  }
+
+  function renderDay(main){
+    var s=ymd(cur),r=listFor(s);
+    if(r.count){
+      var p=h('p','progress',r.count+' görevden '+r.done+' tanesi tamamlandı');
+      var bar=h('div','bar'),i=document.createElement('i');
+      i.style.width=Math.round(100*r.done/r.count)+'%';
+      bar.appendChild(i);p.appendChild(bar);main.appendChild(p);
+      main.appendChild(r.el);
+    }else{
+      main.appendChild(h('div','empty','Bu gün için görev yok. Sağ alttaki + ile ekleyebilirsin.'));
+    }
+  }
+
+  function renderWeek(main){
+    var start=weekStart(cur),todayS=ymd(new Date());
+    for(var i=0;i<7;i++){
+      (function(d){
+        var s=ymd(d);
+        var sec=h('section','day-sec'+(s===todayS?' is-today':''));
+        var head=h('div','day-head');
+        var dh=h('button','dh',DAYS[(d.getDay()+6)%7]+' '+d.getDate());dh.type='button';
+        dh.appendChild(h('span','',fmt({month:'long'}).format(d)));
+        dh.addEventListener('click',function(){cur=d;view='day';render();});
+        var add=h('button','mini-add','+');add.type='button';
+        add.setAttribute('aria-label',s+' tarihine görev ekle');
+        add.addEventListener('click',function(){openSheet(null,s);});
+        head.appendChild(dh);head.appendChild(add);sec.appendChild(head);
+        var r=listFor(s);
+        if(r.count)sec.appendChild(r.el);else sec.appendChild(h('p','none','Görev yok'));
+        main.appendChild(sec);
+      })(addDays(start,i));
+    }
+  }
+
+  function renderMonth(main){
+    var first=new Date(cur.getFullYear(),cur.getMonth(),1);
+    var gridStart=weekStart(first);
+    var byDay={};
+    tasks.forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t);});
+    var wk=h('div','wk');
+    DAYS.forEach(function(n){wk.appendChild(h('div','',n));});
+    var todayS=ymd(new Date()),selS=ymd(cur);
+    for(var i=0;i<42;i++){
+      var d=addDays(gridStart,i),s=ymd(d);
+      if(i>=35&&d.getMonth()!==cur.getMonth())break;
+      var c=h('button','cell'+(d.getMonth()!==cur.getMonth()?' out':'')+(s===todayS?' today':'')+(s===selS?' sel':''));
+      c.type='button';
+      c.setAttribute('aria-label',fmt({day:'numeric',month:'long',weekday:'long'}).format(d));
+      c.appendChild(h('span','n',String(d.getDate())));
+      var dots=h('span','dots'),list=byDay[s]||[];
+      list.slice(0,4).forEach(function(t){dots.appendChild(h('i',t.done?'d':''));});
+      c.appendChild(dots);
+      (function(dd){c.addEventListener('click',function(){cur=dd;render();});})(d);
+      wk.appendChild(c);
+    }
+    main.appendChild(wk);
+    var box=h('div','month-list');
+    box.appendChild(h('h2','',fmt({day:'numeric',month:'long',weekday:'long'}).format(cur)));
+    var r=listFor(selS);
+    if(r.count)box.appendChild(r.el);else box.appendChild(h('p','none','Bu gün için görev yok.'));
+    var add=h('button','add-inline','+ Bu güne görev ekle');add.type='button';
+    add.addEventListener('click',function(){openSheet(null,selS);});
+    box.appendChild(add);
+    main.appendChild(box);
+  }
+
+  function render(){
+    var main=document.getElementById('main');
+    main.textContent='';
+    var ttl,sub;
+    if(view==='day'){
+      ttl=fmt({day:'numeric',month:'long'}).format(cur);
+      sub=fmt({weekday:'long'}).format(cur)+' · '+cur.getFullYear();
+      renderDay(main);
+    }else if(view==='week'){
+      var a=weekStart(cur),b=addDays(a,6);
+      ttl=a.getMonth()===b.getMonth()
+        ?a.getDate()+' – '+b.getDate()+' '+fmt({month:'long'}).format(b)
+        :a.getDate()+' '+fmt({month:'short'}).format(a)+' – '+b.getDate()+' '+fmt({month:'short'}).format(b);
+      sub=String(b.getFullYear());
+      renderWeek(main);
+    }else{
+      ttl=fmt({month:'long'}).format(cur);
+      sub=String(cur.getFullYear());
+      renderMonth(main);
+    }
+    document.getElementById('ttl').textContent=ttl;
+    document.getElementById('sub').textContent=sub;
+    document.querySelectorAll('.seg button').forEach(function(b){
+      b.setAttribute('aria-pressed',b.getAttribute('data-v')===view?'true':'false');
+    });
+  }
+
+  function step(dir){
+    if(view==='day')cur=addDays(cur,dir);
+    else if(view==='week')cur=addDays(cur,7*dir);
+    else{
+      var y=cur.getFullYear(),m=cur.getMonth()+dir;
+      var last=new Date(y,m+1,0).getDate();
+      cur=new Date(y,m,Math.min(cur.getDate(),last));
+    }
+    render();
+  }
+
+  document.getElementById('prev').addEventListener('click',function(){step(-1);});
+  document.getElementById('next').addEventListener('click',function(){step(1);});
+  document.getElementById('today').addEventListener('click',function(){cur=sod(new Date());render();});
+  document.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click',function(){view=b.getAttribute('data-v');render();});
+  });
+
+  /* Görev ekle / düzenle */
+  var ov=document.getElementById('ov'),form=document.getElementById('form');
+  var fTitle=document.getElementById('f-title'),fDate=document.getElementById('f-date'),
+      fStart=document.getElementById('f-start'),fEnd=document.getElementById('f-end'),
+      fNote=document.getElementById('f-note'),err=document.getElementById('err'),
+      delBtn=document.getElementById('del'),editing=null;
+
+  function openSheet(t,dateStr){
+    editing=t;
+    document.getElementById('sheetTitle').textContent=t?'Görevi düzenle':'Yeni görev';
+    fTitle.value=t?t.title:'';
+    fDate.value=t?t.date:(dateStr||ymd(cur));
+    fStart.value=t?(t.start||''):'';
+    fEnd.value=t?(t.end||''):'';
+    fNote.value=t?(t.note||''):'';
+    delBtn.hidden=!t;
+    err.hidden=true;
+    ov.hidden=false;
+    if(!t)setTimeout(function(){fTitle.focus();},50);
+  }
+  function closeSheet(){ov.hidden=true;editing=null;}
+  function showErr(m){err.textContent=m;err.hidden=false;}
+
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var title=fTitle.value.trim();
+    if(!title){showErr('Görev adını yaz.');fTitle.focus();return;}
+    if(!fDate.value){showErr('Bir tarih seç.');return;}
+    if(fEnd.value&&!fStart.value){showErr('Bitiş saati için önce başlangıç saatini gir.');return;}
+    if(fStart.value&&fEnd.value&&fEnd.value<=fStart.value){showErr('Bitiş saati başlangıçtan sonra olmalı.');return;}
+    var data={title:title,date:fDate.value,start:fStart.value,end:fEnd.value,note:fNote.value.trim()};
+    if(editing){Object.assign(editing,data);}
+    else{tasks.push(Object.assign({id:uid(),done:false},data));}
+    save();
+    cur=parse(data.date);
+    closeSheet();render();
+  });
+  document.getElementById('cancel').addEventListener('click',closeSheet);
+  delBtn.addEventListener('click',function(){
+    if(!editing)return;
+    if(delBtn.dataset.sure!=='1'){
+      delBtn.dataset.sure='1';delBtn.textContent='Emin misin?';
+      setTimeout(function(){delBtn.dataset.sure='';delBtn.textContent='Sil';},3000);
+      return;
+    }
+    tasks=tasks.filter(function(t){return t!==editing;});
+    delBtn.dataset.sure='';delBtn.textContent='Sil';
+    save();closeSheet();render();
+  });
+  ov.addEventListener('click',function(e){if(e.target===ov)closeSheet();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)closeSheet();});
+  document.getElementById('fab').addEventListener('click',function(){openSheet(null,null);});
+
+  /* Uygulama gibi kurulabilsin ve çevrimdışı çalışsın */
+  if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

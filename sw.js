@@ -1,4 +1,4 @@
-var CACHE = 'ajandam-v2';
+var CACHE = 'ajandam-v3';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -22,14 +22,19 @@ self.addEventListener('fetch', function (e) {
 
   // Sayfa açılışı: önce ağ (güncel sürüm), internet yoksa önbellekteki index.html.
   if (e.request.mode === 'navigate') {
+    var shellUrl = new URL('index.html', self.registration.scope).href;
+    var rootUrl = new URL('./', self.registration.scope).href;
+    var isShell = e.request.url === shellUrl || e.request.url === rootUrl;
     e.respondWith(
       fetch(e.request).then(function (res) {
-        if (res && res.ok && res.type === 'basic') {
+        var type = res && res.headers.get('content-type') || '';
+        // Yalnızca gerçek ana sayfa, başarılı, yönlendirmesiz ve HTML ise kaydet.
+        if (isShell && res.ok && res.type === 'basic' && !res.redirected && type.indexOf('text/html') === 0) {
           var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put('index.html', copy); });
+          caches.open(CACHE).then(function (c) { c.put(shellUrl, copy); });
         }
         return res;
-      }).catch(function () { return caches.match('index.html'); })
+      }).catch(function () { return caches.match(shellUrl); })
     );
     return;
   }

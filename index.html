@@ -249,36 +249,56 @@ main{padding:16px}
         r.style.transform=m?'translateY('+m+'px)':'';
       });
     }
-    grip.addEventListener('pointerdown',function(e){
+    function start(y,id){
       if(st)return;
-      e.preventDefault();
       var rows=[].slice.call(wrap.querySelectorAll('.task.free'));
       var rects=rows.map(function(r){return r.getBoundingClientRect();});
       var from=rows.indexOf(row);
       var gap=rects.length>1?Math.max(0,rects[1].top-rects[0].bottom):10;
-      st={rows:rows,rects:rects,from:from,to:from,y0:e.clientY,sy:window.scrollY,shift:rects[from].height+gap,id:e.pointerId};
-      try{grip.setPointerCapture(e.pointerId);}catch(x){}
+      st={rows:rows,rects:rects,from:from,to:from,y0:y,sy:window.scrollY,shift:rects[from].height+gap,id:id};
       rows.forEach(function(r){r.style.transition=r===row?'none':'transform .15s';});
       row.classList.add('dragging');
-    });
-    grip.addEventListener('pointermove',function(e){
-      if(!st||e.pointerId!==st.id)return;
-      var y=e.clientY;
+    }
+    function move(y){
       if(y<110)window.scrollBy(0,-14);else if(y>window.innerHeight-110)window.scrollBy(0,14);
-      layout(e);
-    });
-    function end(e){
-      if(!st||e.pointerId!==st.id)return;
+      layout({clientY:y});
+    }
+    function finish(cancel){
       var s0=st;st=null;
       s0.rows.forEach(function(r){r.style.transform='';r.style.transition='';});
       row.classList.remove('dragging');
-      if(e.type==='pointercancel'||s0.from===s0.to)return;
+      if(cancel||s0.from===s0.to)return;
       var ids=s0.rows.map(function(r){return r.dataset.id;});
       var id=ids.splice(s0.from,1)[0];ids.splice(s0.to,0,id);
       saveOrder(ids);
     }
-    grip.addEventListener('pointerup',end);
-    grip.addEventListener('pointercancel',end);
+    /* Dokunmatik: touch olayları (iOS'ta ana ekran uygulamasında en güvenilir olan) */
+    grip.addEventListener('touchstart',function(e){
+      if(e.touches.length!==1)return;
+      e.preventDefault();
+      start(e.touches[0].clientY,'t');
+    },{passive:false});
+    grip.addEventListener('touchmove',function(e){
+      if(!st||st.id!=='t')return;
+      e.preventDefault();
+      move(e.touches[0].clientY);
+    },{passive:false});
+    grip.addEventListener('touchend',function(e){if(st&&st.id==='t'){e.preventDefault();finish(false);}},{passive:false});
+    grip.addEventListener('touchcancel',function(){if(st&&st.id==='t')finish(true);});
+    /* Fare / kalem */
+    grip.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='touch')return;
+      e.preventDefault();
+      start(e.clientY,e.pointerId);
+      try{grip.setPointerCapture(e.pointerId);}catch(x){}
+    });
+    grip.addEventListener('pointermove',function(e){
+      if(!st||e.pointerType==='touch'||e.pointerId!==st.id)return;
+      move(e.clientY);
+    });
+    function pend(e){if(st&&e.pointerType!=='touch'&&e.pointerId===st.id)finish(e.type==='pointercancel');}
+    grip.addEventListener('pointerup',pend);
+    grip.addEventListener('pointercancel',pend);
     grip.addEventListener('keydown',function(e){
       if(e.key==='ArrowUp'){e.preventDefault();moveBy(t,-1);}
       else if(e.key==='ArrowDown'){e.preventDefault();moveBy(t,1);}

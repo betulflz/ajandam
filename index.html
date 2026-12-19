@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Befi</title>
 <meta name="claude:search" content="Befi is a simple pink planner and to-do app. You add tasks with a date and a start and end time, tick the checkbox beside a task when it is done, and plan by day, week or month. Works as a phone-first agenda, diary or daily planner, with no reminders or accounts.">
-<meta name="theme-color" content="#e8467c">
+<meta name="theme-color" content="#fff4f8">
+<script>try{var __t=localStorage.getItem("befi.theme");if(__t)document.documentElement.setAttribute("data-theme",__t);}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Befi">
@@ -15,25 +16,20 @@
 <link rel="icon" href="icon-192.png">
 <style>
 /* Düzen: ortalanmış tek sütun, üstte yapışan başlık, sağ altta + düğmesi */
+/* Temalar: her tema aynı değişkenleri tanımlar. Varsayılan: Pembe */
 :root{
   --bg:#fff4f8; --surface:#ffffff; --ink:#3a1d2a; --muted:#98707f;
   --pink:#e8467c; --pink-soft:#fde0ea; --line:#f5cddb; --on-pink:#ffffff;
-  --shadow:0 6px 20px rgba(232,70,124,.18);
+  --danger:#c81e4d; --shadow:0 6px 20px rgba(232,70,124,.18);
   --font:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#1e1118; --surface:#2b1822; --ink:#fbe7ef; --muted:#c49bac;
-    --pink:#f2679b; --pink-soft:#46212f; --line:#4b2a3a; --on-pink:#2a0f1b;
-    --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#1e1118; --surface:#2b1822; --ink:#fbe7ef; --muted:#c49bac;
-  --pink:#f2679b; --pink-soft:#46212f; --line:#4b2a3a; --on-pink:#2a0f1b;
-  --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark;
-}
+:root[data-theme="lavanta"]{--bg:#f6f3ff;--surface:#fff;--ink:#2a2146;--muted:#7b709b;--pink:#7c5cdb;--pink-soft:#e7e0fb;--line:#d9cff5;--on-pink:#fff;--shadow:0 6px 20px rgba(124,92,219,.2)}
+:root[data-theme="nane"]{--bg:#f0faf5;--surface:#fff;--ink:#17382c;--muted:#5f8a79;--pink:#1f9d6b;--pink-soft:#d5f1e4;--line:#bfe5d3;--on-pink:#fff;--shadow:0 6px 20px rgba(31,157,107,.2)}
+:root[data-theme="okyanus"]{--bg:#eff7fc;--surface:#fff;--ink:#12303f;--muted:#5a8196;--pink:#1e88c7;--pink-soft:#d3eaf7;--line:#bcdcee;--on-pink:#fff;--shadow:0 6px 20px rgba(30,136,199,.2)}
+:root[data-theme="gunbatimi"]{--bg:#fff6ef;--surface:#fff;--ink:#3d2214;--muted:#9a7560;--pink:#e8742c;--pink-soft:#fde3d0;--line:#f6cfb4;--on-pink:#fff;--shadow:0 6px 20px rgba(232,116,44,.2)}
+:root[data-theme="gece"]{--bg:#1e1118;--surface:#2b1822;--ink:#fbe7ef;--muted:#c49bac;--pink:#f2679b;--pink-soft:#46212f;--line:#4b2a3a;--on-pink:#2a0f1b;--danger:#ff8fb1;--shadow:0 6px 20px rgba(0,0,0,.4);color-scheme:dark}
+:root[data-theme="gecemavisi"]{--bg:#0f1722;--surface:#18232f;--ink:#e6eef7;--muted:#8fa6bb;--pink:#5fb0ff;--pink-soft:#1f3347;--line:#2a3f55;--on-pink:#08233a;--danger:#ff8fb1;--shadow:0 6px 20px rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
@@ -52,6 +48,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + 
 .seg{flex:1;display:flex;background:var(--pink-soft);border-radius:999px;padding:3px}
 .seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 0;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--pink);color:var(--on-pink)}
+.controls .icon-btn{width:40px;height:40px;font-size:1.1rem;flex:none}
 .today-btn{border:1px solid var(--pink);background:transparent;color:var(--pink);border-radius:999px;padding:8px 16px;font-weight:600}
 
 main{padding:16px}
@@ -61,13 +58,20 @@ main{padding:16px}
 
 .list{display:flex;flex-direction:column;gap:10px}
 .task{display:flex;align-items:flex-start;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 2px}
-.chk{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;cursor:pointer}
-.chk input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.chk{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;cursor:pointer;border:0;background:transparent;padding:0}
 .box{width:26px;height:26px;border-radius:9px;border:2px solid var(--pink);background:var(--surface);display:grid;place-items:center;transition:background .15s}
 .box::after{content:"";width:6px;height:12px;border:solid var(--on-pink);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
-.chk input:checked + .box{background:var(--pink)}
-.chk input:checked + .box::after{opacity:1}
-.chk input:focus-visible + .box{outline:3px solid var(--pink);outline-offset:2px}
+.box[data-s="done"]{background:var(--pink)}
+.box[data-s="done"]::after{opacity:1}
+.box[data-s="fail"]{border-color:var(--muted);background:var(--pink-soft)}
+.box[data-s="fail"]::after{content:"\2715";width:auto;height:auto;border:0;transform:none;opacity:1;color:var(--ink);font-weight:800;font-size:1rem;line-height:1}
+.chk:focus-visible .box{outline:3px solid var(--pink);outline-offset:2px}
+.task.failed .title{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+.task.failed .note{text-decoration:line-through}
+.task.dragging{box-shadow:var(--shadow);border-color:var(--pink);position:relative;z-index:3;opacity:.95}
+.grip{flex:none;width:40px;height:48px;border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.task.dragging .grip{cursor:grabbing;color:var(--pink)}
+.task.free .body{justify-content:center;min-height:44px}
 .body{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px 6px 8px 0;display:flex;flex-direction:column;gap:2px}
 .time{font-size:.8rem;font-weight:700;color:var(--pink);font-variant-numeric:tabular-nums}
 .title{font-size:1.02rem;overflow-wrap:anywhere}
@@ -95,6 +99,7 @@ main{padding:16px}
 .dots{display:flex;gap:3px;height:6px}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--pink)}
 .dots i.d{background:transparent;border:1.5px solid var(--pink)}
+.dots i.x{background:var(--muted);opacity:.55}
 .month-list{margin-top:20px}
 .month-list h2{margin:0 0 10px;font-size:1.05rem}
 
@@ -107,13 +112,19 @@ main{padding:16px}
 .field label{font-size:.85rem;color:var(--muted);font-weight:600}
 .field input,.field textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-width:0}
 .field textarea{resize:vertical;min-height:70px}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin-bottom:6px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink);margin:0}
+.hint{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-bottom:14px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:.85rem}
+.swatch[aria-pressed="true"]{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink-soft)}
+.swatch i{width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.err{color:#c81e4d;font-size:.9rem;margin:0 0 10px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8fb1}}
+.err{color:var(--danger);font-size:.9rem;margin:0 0 10px}
 .actions{display:flex;gap:10px;margin-top:6px}
 .btn{flex:1;border-radius:14px;padding:13px;font-weight:700;border:1px solid var(--line);background:var(--surface)}
 .btn.primary{background:var(--pink);border-color:var(--pink);color:var(--on-pink)}
-.btn.danger{color:#c81e4d;flex:none;padding-inline:16px}
+.btn.danger{color:var(--danger);flex:none;padding-inline:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -132,6 +143,7 @@ main{padding:16px}
         <button type="button" data-v="month">Ay</button>
       </div>
       <button class="today-btn" id="today" type="button">Bugün</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Tema seç">🎨</button>
     </div>
   </header>
   <main id="main"></main>
@@ -143,9 +155,11 @@ main{padding:16px}
     <h2 id="sheetTitle">Yeni görev</h2>
     <div class="field"><label for="f-title">Görev</label><input id="f-title" type="text" autocomplete="off" placeholder="Ne yapacaksın?"></div>
     <div class="field"><label for="f-date">Tarih</label><input id="f-date" type="date"></div>
-    <div class="row2">
+    <label class="toggle"><input type="checkbox" id="f-timed"> Saat belirle</label>
+    <p class="hint" id="timeHint">Saatsiz görevleri listede sürükleyerek istediğin sıraya dizebilirsin.</p>
+    <div class="row2" id="timeRow" hidden>
       <div class="field"><label for="f-start">Başlangıç saati</label><input id="f-start" type="time"></div>
-      <div class="field"><label for="f-end">Bitiş saati</label><input id="f-end" type="time"></div>
+      <div class="field"><label for="f-end">Bitiş saati (isteğe bağlı)</label><input id="f-end" type="time"></div>
     </div>
     <div class="field"><label for="f-note">Not (isteğe bağlı)</label><textarea id="f-note"></textarea></div>
     <p class="err" id="err" hidden></p>
@@ -155,6 +169,14 @@ main{padding:16px}
       <button type="submit" class="btn primary">Kaydet</button>
     </div>
   </form>
+</div>
+
+<div class="overlay" id="ovTheme" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="thTitle">
+    <h2 id="thTitle">Tema seç</h2>
+    <div class="themes" id="themes"></div>
+    <div class="actions"><button type="button" class="btn primary" id="thClose">Tamam</button></div>
+  </div>
 </div>
 
 <script>
@@ -167,6 +189,7 @@ main{padding:16px}
     try{var r=localStorage.getItem(KEY);var a=r?JSON.parse(r):[];return Array.isArray(a)?a:[];}catch(e){return [];}
   }
   var tasks=load();
+  tasks.forEach(function(t,i){if(typeof t.order!=='number')t.order=i;});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){}}
 
   /* Tarih yardımcıları (yerel saate göre) */
@@ -185,45 +208,106 @@ main{padding:16px}
 
   function dayTasks(s){
     return tasks.filter(function(t){return t.date===s;}).sort(function(a,b){
-      var x=a.start||'',y=b.start||'';
-      if(x!==y)return x<y?-1:1;
+      var fa=!a.start,fb=!b.start;
+      if(fa!==fb)return fa?-1:1;                       /* saatsizler üstte */
+      if(fa)return (a.order||0)-(b.order||0);          /* saatsizler: elle verilen sıra */
+      if(a.start!==b.start)return a.start<b.start?-1:1;
       return a.title.localeCompare(b.title,'tr');
     });
   }
-  function timeLabel(t){
-    if(t.start&&t.end)return t.start+' – '+t.end;
-    if(t.start)return t.start;
-    return 'Tüm gün';
+  function nextOrder(){return tasks.reduce(function(m,t){return Math.max(m,t.order||0);},0)+1;}
+  function saveOrder(ids){
+    ids.forEach(function(id,i){var t=tasks.filter(function(x){return x.id===id;})[0];if(t)t.order=i;});
+    save();render();
+  }
+  function moveBy(t,delta){
+    var ids=dayTasks(t.date).filter(function(x){return !x.start;}).map(function(x){return x.id;});
+    var i=ids.indexOf(t.id),j=i+delta;
+    if(i<0||j<0||j>=ids.length)return;
+    ids.splice(i,1);ids.splice(j,0,t.id);
+    saveOrder(ids);
+    var g=document.querySelector('.task[data-id="'+t.id+'"] .grip');if(g)g.focus();
   }
 
-  function taskEl(t){
-    var row=h('div','task');
-    var lab=h('label','chk');
-    var cb=document.createElement('input');
-    cb.type='checkbox';cb.checked=!!t.done;
-    cb.setAttribute('aria-label','Tamamlandı: '+t.title);
-    cb.addEventListener('change',function(){t.done=cb.checked;save();render();});
-    lab.appendChild(cb);lab.appendChild(h('span','box'));
+  function stateText(t){return t.failed?'yapılamadı':(t.done?'yapıldı':'yapılmadı');}
+
+  function attachDrag(grip,row,wrap,t){
+    var on=false;
+    grip.addEventListener('pointerdown',function(e){
+      e.preventDefault();on=true;
+      try{grip.setPointerCapture(e.pointerId);}catch(x){}
+      row.classList.add('dragging');
+    });
+    grip.addEventListener('pointermove',function(e){
+      if(!on)return;
+      var y=e.clientY;
+      if(y<90)window.scrollBy(0,-12);else if(y>window.innerHeight-90)window.scrollBy(0,12);
+      var rows=wrap.querySelectorAll('.task.free');
+      for(var i=0;i<rows.length;i++){
+        var r=rows[i];if(r===row)continue;
+        var b=r.getBoundingClientRect();
+        if(y>=b.top&&y<=b.bottom){
+          if(y<b.top+b.height/2)wrap.insertBefore(row,r);else wrap.insertBefore(row,r.nextSibling);
+          break;
+        }
+      }
+    });
+    function end(){
+      if(!on)return;on=false;row.classList.remove('dragging');
+      var ids=[].map.call(wrap.querySelectorAll('.task.free'),function(r){return r.dataset.id;});
+      saveOrder(ids);
+    }
+    grip.addEventListener('pointerup',end);
+    grip.addEventListener('pointercancel',end);
+    grip.addEventListener('keydown',function(e){
+      if(e.key==='ArrowUp'){e.preventDefault();moveBy(t,-1);}
+      else if(e.key==='ArrowDown'){e.preventDefault();moveBy(t,1);}
+    });
+  }
+
+  function taskEl(t,wrap,canDrag){
+    var free=!t.start;
+    var row=h('div','task'+(free?' free':'')+(t.failed?' failed':''));
+    row.dataset.id=t.id;
+    var chk=h('button','chk');chk.type='button';
+    var box=h('span','box');box.dataset.s=t.failed?'fail':(t.done?'done':'open');
+    chk.setAttribute('aria-label',t.title+', '+stateText(t)+'. Değiştirmek için dokun: boş, yapıldı, yapılamadı.');
+    chk.addEventListener('click',function(){
+      if(!t.done&&!t.failed){t.done=true;}
+      else if(t.done){t.done=false;t.failed=true;}
+      else{t.failed=false;}
+      save();render();
+    });
+    chk.appendChild(box);
     var body=h('button','body');body.type='button';
-    body.appendChild(h('span','time',timeLabel(t)));
+    if(t.start)body.appendChild(h('span','time',t.end?t.start+' – '+t.end:t.start));
     body.appendChild(h('span','title',t.title));
     if(t.note)body.appendChild(h('span','note',t.note));
     body.addEventListener('click',function(){openSheet(t,null);});
-    row.appendChild(lab);row.appendChild(body);
+    row.appendChild(chk);row.appendChild(body);
+    if(free&&canDrag){
+      var grip=h('button','grip','⠿');grip.type='button';
+      grip.setAttribute('aria-label','Sırayı değiştir: '+t.title+'. Sürükle ya da yukarı/aşağı ok tuşlarını kullan.');
+      row.appendChild(grip);
+      attachDrag(grip,row,wrap,t);
+    }
     return row;
   }
 
   function listFor(s){
     var items=dayTasks(s);
     var wrap=h('div','list');
-    items.forEach(function(t){wrap.appendChild(taskEl(t));});
-    return {el:wrap,count:items.length,done:items.filter(function(t){return t.done;}).length};
+    var canDrag=items.filter(function(t){return !t.start;}).length>1;
+    items.forEach(function(t){wrap.appendChild(taskEl(t,wrap,canDrag));});
+    return {el:wrap,count:items.length,
+      done:items.filter(function(t){return t.done;}).length,
+      failed:items.filter(function(t){return t.failed;}).length};
   }
 
   function renderDay(main){
     var s=ymd(cur),r=listFor(s);
     if(r.count){
-      var p=h('p','progress',r.count+' görevden '+r.done+' tanesi tamamlandı');
+      var p=h('p','progress',r.count+' görevden '+r.done+' tanesi tamamlandı'+(r.failed?' · '+r.failed+' tanesi yapılamadı':''));
       var bar=h('div','bar'),i=document.createElement('i');
       i.style.width=Math.round(100*r.done/r.count)+'%';
       bar.appendChild(i);p.appendChild(bar);main.appendChild(p);
@@ -270,7 +354,7 @@ main{padding:16px}
       c.setAttribute('aria-label',fmt({day:'numeric',month:'long',weekday:'long'}).format(d));
       c.appendChild(h('span','n',String(d.getDate())));
       var dots=h('span','dots'),list=byDay[s]||[];
-      list.slice(0,4).forEach(function(t){dots.appendChild(h('i',t.done?'d':''));});
+      list.slice(0,4).forEach(function(t){dots.appendChild(h('i',t.failed?'x':(t.done?'d':'')));});
       c.appendChild(dots);
       (function(dd){c.addEventListener('click',function(){cur=dd;render();});})(d);
       wk.appendChild(c);
@@ -334,7 +418,7 @@ main{padding:16px}
   /* Görev ekle / düzenle */
   var ov=document.getElementById('ov'),form=document.getElementById('form');
   var fTitle=document.getElementById('f-title'),fDate=document.getElementById('f-date'),
-      fStart=document.getElementById('f-start'),fEnd=document.getElementById('f-end'),
+      fStart=document.getElementById('f-start'),fTimed=document.getElementById('f-timed'),timeRow=document.getElementById('timeRow'),timeHint=document.getElementById('timeHint'),fEnd=document.getElementById('f-end'),
       fNote=document.getElementById('f-note'),err=document.getElementById('err'),
       delBtn=document.getElementById('del'),editing=null;
 
@@ -345,12 +429,15 @@ main{padding:16px}
     fDate.value=t?t.date:(dateStr||ymd(cur));
     fStart.value=t?(t.start||''):'';
     fEnd.value=t?(t.end||''):'';
+    fTimed.checked=!!(t&&t.start);syncTimed();
     fNote.value=t?(t.note||''):'';
     delBtn.hidden=!t;
     err.hidden=true;
     ov.hidden=false;
     if(!t)setTimeout(function(){fTitle.focus();},50);
   }
+  function syncTimed(){timeRow.hidden=!fTimed.checked;timeHint.hidden=fTimed.checked;}
+  fTimed.addEventListener('change',function(){syncTimed();if(fTimed.checked)fStart.focus();});
   function closeSheet(){ov.hidden=true;editing=null;}
   function showErr(m){err.textContent=m;err.hidden=false;}
 
@@ -359,11 +446,12 @@ main{padding:16px}
     var title=fTitle.value.trim();
     if(!title){showErr('Görev adını yaz.');fTitle.focus();return;}
     if(!fDate.value){showErr('Bir tarih seç.');return;}
-    if(fEnd.value&&!fStart.value){showErr('Bitiş saati için önce başlangıç saatini gir.');return;}
-    if(fStart.value&&fEnd.value&&fEnd.value<=fStart.value){showErr('Bitiş saati başlangıçtan sonra olmalı.');return;}
-    var data={title:title,date:fDate.value,start:fStart.value,end:fEnd.value,note:fNote.value.trim()};
+    var timed=fTimed.checked;
+    if(timed&&!fStart.value){showErr('Başlangıç saatini seç ya da "Saat belirle"yi kapat.');return;}
+    if(timed&&fEnd.value&&fEnd.value<=fStart.value){showErr('Bitiş saati başlangıçtan sonra olmalı.');return;}
+    var data={title:title,date:fDate.value,start:timed?fStart.value:'',end:timed?fEnd.value:'',note:fNote.value.trim()};
     if(editing){Object.assign(editing,data);}
-    else{tasks.push(Object.assign({id:uid(),done:false},data));}
+    else{tasks.push(Object.assign({id:uid(),done:false,failed:false,order:nextOrder()},data));}
     save();
     cur=parse(data.date);
     closeSheet();render();
@@ -381,8 +469,39 @@ main{padding:16px}
     save();closeSheet();render();
   });
   ov.addEventListener('click',function(e){if(e.target===ov)closeSheet();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)closeSheet();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!ov.hidden)closeSheet();if(!ovTheme.hidden)ovTheme.hidden=true;}});
   document.getElementById('fab').addEventListener('click',function(){openSheet(null,null);});
+
+  /* Temalar */
+  var THEMES=[
+    {id:'pembe',name:'Pembe',bg:'#fde0ea',ac:'#e8467c'},
+    {id:'lavanta',name:'Lavanta',bg:'#e7e0fb',ac:'#7c5cdb'},
+    {id:'nane',name:'Nane',bg:'#d5f1e4',ac:'#1f9d6b'},
+    {id:'okyanus',name:'Okyanus',bg:'#d3eaf7',ac:'#1e88c7'},
+    {id:'gunbatimi',name:'Gün batımı',bg:'#fde3d0',ac:'#e8742c'},
+    {id:'gece',name:'Gece',bg:'#2b1822',ac:'#f2679b'},
+    {id:'gecemavisi',name:'Gece mavisi',bg:'#18232f',ac:'#5fb0ff'}
+  ];
+  var ovTheme=document.getElementById('ovTheme'),themesEl=document.getElementById('themes');
+  function currentTheme(){var t=document.documentElement.getAttribute('data-theme')||'pembe';return THEMES.some(function(x){return x.id===t;})?t:'pembe';}
+  function applyTheme(id,persist){
+    document.documentElement.setAttribute('data-theme',id);
+    if(persist){try{localStorage.setItem('befi.theme',id);}catch(e){}}
+    var m=document.querySelector('meta[name="theme-color"]');
+    if(m)m.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    [].forEach.call(themesEl.children,function(b){b.setAttribute('aria-pressed',b.dataset.id===id?'true':'false');});
+  }
+  THEMES.forEach(function(t){
+    var b=h('button','swatch');b.type='button';b.dataset.id=t.id;
+    var dot=document.createElement('i');dot.style.background='linear-gradient(135deg,'+t.bg+' 50%,'+t.ac+' 50%)';
+    b.appendChild(dot);b.appendChild(h('span','',t.name));
+    b.addEventListener('click',function(){applyTheme(t.id,true);});
+    themesEl.appendChild(b);
+  });
+  applyTheme(currentTheme(),false);
+  document.getElementById('themeBtn').addEventListener('click',function(){ovTheme.hidden=false;});
+  document.getElementById('thClose').addEventListener('click',function(){ovTheme.hidden=true;});
+  ovTheme.addEventListener('click',function(e){if(e.target===ovTheme)ovTheme.hidden=true;});
 
   /* Uygulama gibi kurulabilsin ve çevrimdışı çalışsın */
   if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){

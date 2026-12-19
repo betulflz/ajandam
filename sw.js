@@ -1,4 +1,4 @@
-var CACHE = 'befi-v6';
+var CACHE = 'befi-v7';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {

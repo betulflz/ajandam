@@ -69,7 +69,7 @@ main{padding:16px}
 .task.failed .title{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .task.failed .note{text-decoration:line-through}
 .task.dragging{box-shadow:var(--shadow);border-color:var(--pink);position:relative;z-index:3;opacity:.95}
-.grip{flex:none;width:40px;height:48px;border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.grip{flex:none;width:40px;height:48px;border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .task.dragging .grip{cursor:grabbing;color:var(--pink)}
 .task.free .body{justify-content:center;min-height:44px}
 .body{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px 6px 8px 0;display:flex;flex-direction:column;gap:2px}
@@ -231,30 +231,50 @@ main{padding:16px}
 
   function stateText(t){return t.failed?'yapılamadı':(t.done?'yapıldı':'yapılmadı');}
 
+  /* Sürükleme: DOM'u sürüklerken oynatmıyoruz (dokunmatikte parmak yakalaması kopuyordu);
+     satırlar transform ile kayıyor, sıra parmak kalkınca kaydediliyor. */
   function attachDrag(grip,row,wrap,t){
-    var on=false;
+    var st=null;
+    function layout(e){
+      var dy=(e.clientY-st.y0)+(window.scrollY-st.sy);
+      row.style.transform='translateY('+dy+'px)';
+      var f=st.from,center=st.rects[f].top+st.rects[f].height/2+dy,to=0;
+      st.rects.forEach(function(r,i){if(i!==f&&r.top+r.height/2<center)to++;});
+      st.to=to;
+      st.rows.forEach(function(r,i){
+        if(i===f)return;
+        var m=0;
+        if(f<to&&i>f&&i<=to)m=-st.shift;
+        else if(f>to&&i>=to&&i<f)m=st.shift;
+        r.style.transform=m?'translateY('+m+'px)':'';
+      });
+    }
     grip.addEventListener('pointerdown',function(e){
-      e.preventDefault();on=true;
+      if(st)return;
+      e.preventDefault();
+      var rows=[].slice.call(wrap.querySelectorAll('.task.free'));
+      var rects=rows.map(function(r){return r.getBoundingClientRect();});
+      var from=rows.indexOf(row);
+      var gap=rects.length>1?Math.max(0,rects[1].top-rects[0].bottom):10;
+      st={rows:rows,rects:rects,from:from,to:from,y0:e.clientY,sy:window.scrollY,shift:rects[from].height+gap,id:e.pointerId};
       try{grip.setPointerCapture(e.pointerId);}catch(x){}
+      rows.forEach(function(r){r.style.transition=r===row?'none':'transform .15s';});
       row.classList.add('dragging');
     });
     grip.addEventListener('pointermove',function(e){
-      if(!on)return;
+      if(!st||e.pointerId!==st.id)return;
       var y=e.clientY;
-      if(y<90)window.scrollBy(0,-12);else if(y>window.innerHeight-90)window.scrollBy(0,12);
-      var rows=wrap.querySelectorAll('.task.free');
-      for(var i=0;i<rows.length;i++){
-        var r=rows[i];if(r===row)continue;
-        var b=r.getBoundingClientRect();
-        if(y>=b.top&&y<=b.bottom){
-          if(y<b.top+b.height/2)wrap.insertBefore(row,r);else wrap.insertBefore(row,r.nextSibling);
-          break;
-        }
-      }
+      if(y<110)window.scrollBy(0,-14);else if(y>window.innerHeight-110)window.scrollBy(0,14);
+      layout(e);
     });
-    function end(){
-      if(!on)return;on=false;row.classList.remove('dragging');
-      var ids=[].map.call(wrap.querySelectorAll('.task.free'),function(r){return r.dataset.id;});
+    function end(e){
+      if(!st||e.pointerId!==st.id)return;
+      var s0=st;st=null;
+      s0.rows.forEach(function(r){r.style.transform='';r.style.transition='';});
+      row.classList.remove('dragging');
+      if(e.type==='pointercancel'||s0.from===s0.to)return;
+      var ids=s0.rows.map(function(r){return r.dataset.id;});
+      var id=ids.splice(s0.from,1)[0];ids.splice(s0.to,0,id);
       saveOrder(ids);
     }
     grip.addEventListener('pointerup',end);
